@@ -25,7 +25,7 @@
 //      All but those two 16 bit things are read and written a byte at a time, the odd one first, which makes the CPU wait 4 clocks
 //      for each word. The devices from 8400 to 9FFF only see the even byte. The slow ones make it wait for longer :
 //
-//          The GROMs           The real one waits for their own clock, 447kHz, so it isn't always the same. These are what is usual.
+//          The GROMs           Until one of their own clocks, at 447kHz, starts, so it isn't always the same : 16 to 26
 //          The sound chip      32 of its own clocks
 //          The speech          Until it has taken the byte
 //
@@ -46,11 +46,10 @@
 
 #define PAGES           (256)                                                       // Of 256 bytes
 #define BYTES_WAIT      (4)                                                         // A word, a byte at a time
-#define GROM_DATA       (19)                                                        // All that these add, with those 4
-#define GROM_ADDRESS    (13)
-#define GROM_WRITE      (22)
-#define GROM_SET_HIGH   (15)
-#define GROM_SET_LOW    (21)
+#define GROM_PERIOD     (439406)                                                    // A GROM's clock, 447443Hz, in 65536ths of ours
+#define GROM_READ       (19)                                                        // It is done when the first of those starts
+#define GROM_SET_HIGH   (19)                                                        // after so many clocks
+#define GROM_SET_LOW    (12)
 #define SOUND_WAIT      (28)
 #define SPEECH_WAIT     (48)
 
@@ -122,6 +121,16 @@ void MEMReset(bool has32K) {
 // *******************************************************************************************
 
 /**
+ * @brief      The CPU waits for a GROM.
+ *
+ * @param[in]  clocks  The fewest it takes
+ */
+static void KEEPINRAM(_WaitGROM)(int clocks) {
+    const uint32_t past = ((uint64_t)(MCHNow() + clocks) << 16) % GROM_PERIOD;
+    CPUWait(clocks + ((GROM_PERIOD - past) >> 16));
+}
+
+/**
  * @brief      A byte from a device. The other half of its word is what was on the bus, so nothing.
  */
 static uint8_t KEEPINRAM(_ReadDevice)(uint16_t a) {
@@ -134,7 +143,7 @@ static uint8_t KEEPINRAM(_ReadDevice)(uint16_t a) {
         case 4: if (!MCHGetSpeech()) return 0;                                      // 9000
                 CPUWait(SPEECH_WAIT);return TMS52Read();
         case 6: lowNext = false;                                                    // 9800
-                CPUWait(((a & 2) ? GROM_ADDRESS : GROM_DATA) - BYTES_WAIT);return GRMRead((a & 2) != 0);
+                _WaitGROM(GROM_READ);return GRMRead((a & 2) != 0);
     }
     return 0;
 }
@@ -145,8 +154,8 @@ static void KEEPINRAM(_WriteDevice)(uint16_t a,uint8_t d) {
         case 3: TMSWrite((a >> 1) & 1,d);if (a & 2) PRTVideo(TMSInterrupt());break; // 8C00
         case 5: if (MCHGetSpeech()) { CPUWait(SPEECH_WAIT);TMS52Write(d); }break;   // 9400
         case 7:                                                                     // 9C00
-            if (a & 2) { CPUWait((lowNext ? GROM_SET_LOW : GROM_SET_HIGH) - BYTES_WAIT);lowNext = !lowNext; }
-            else { CPUWait(GROM_WRITE - BYTES_WAIT);lowNext = false; }
+            if (a & 2) { _WaitGROM(lowNext ? GROM_SET_LOW : GROM_SET_HIGH);lowNext = !lowNext; }
+            else { _WaitGROM(GROM_SET_HIGH);lowNext = false; }
             GRMWrite((a & 2) != 0,d);break;
     }
 }

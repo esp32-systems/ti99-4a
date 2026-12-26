@@ -2,7 +2,7 @@
 
 For whoever picks this up. Read it first, then `plans.md`.
 
-**It works** on the PC. `../todo.md` has what is left, and `../validation.md` what was tried. Nobody has listened to the sound. It isn't released.
+**It works** on the PC and the board. `../todo.md` has what is left, and `../validation.md` what was tried. Nobody has listened to the sound. It isn't released.
 
 ## The rules
 

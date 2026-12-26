@@ -40,3 +40,22 @@ Also :
 - Joysticks, both, in TI BASIC.
 - Mini Memory keeps what is put in it.
 - The V2.2 console, and 50Hz.
+
+## On the board
+
+On an Olimex ESP32-P4-PC, with pictures looked at :
+
+- The title, TI BASIC, Extended BASIC with a program from its disk, the menu and the debugger. Parsec, from its two files, starts.
+- Files saved and loaded on a directory of the SD card, with TI's controller and its own. Each loads what the other saved.
+- A tape made from the menu, saved on and read back.
+- `CALL SOUND` is at the right pitch, by what is sent to the sound chip.
+
+| | |
+| --- | --- |
+| Pictures a second | 60.0, and all of them drawn |
+| The first core, running the TI | 35 to 40% |
+| The second core, drawing and sound | About 9%, and 13% in Parsec |
+| Flat out | 5.1 times real speed, 306 pictures a second |
+| Memory left on the chip | 224K |
+
+No keyboard, joystick or USB stick was plugged into it for this : keys came from `control.py`.

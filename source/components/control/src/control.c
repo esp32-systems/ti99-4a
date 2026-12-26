@@ -386,7 +386,12 @@ static void _Insert(bool (*insert)(const char *),const char *(*where)(void)) {
     _Reply("OK ");_AddHex((const uint8_t *)where(),strlen(where()));
 }
 static void _Tape(void) { _Insert(TAPInsert,TAPWhere); }
-static void _Cartridge(void) { _Insert(CRTInsert,CRTWhere); }
+static bool _ChangeCartridge(const char *name) {                                    // Then restart, or what was running has nothing to run.
+    if (!CRTInsert(name)) return false;
+    MCHReset();
+    return true;
+}
+static void _Cartridge(void) { _Insert(_ChangeCartridge,CRTWhere); }
 static void _Disk1(void) { _Insert(_InsertDisk1,_InDisk1); }
 static void _Disk2(void) { _Insert(_InsertDisk2,_InDisk2); }
 static void _Disk3(void) { _Insert(_InsertDisk3,_InDisk3); }

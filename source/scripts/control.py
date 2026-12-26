@@ -536,12 +536,15 @@ def Run(link,words,args):
         Need(words,0,1,"roms [local dir]")
         source = words[0] if words else os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../build/roms/ti99_4a")
         if not os.path.isdir(source) or not os.listdir(source): raise ControlError("There are none in {0} : see documents/roms.md".format(source))
-        for name in ("/roms","/roms/ti99_4a"):
-            if (name.split("/")[-1],True) not in [ (n,d) for n,d,_ in storage.List(name.rsplit("/",1)[0] or "/") ]: storage.MakeDirectory(name)
-        for name in sorted(os.listdir(source)):
-            data = open(os.path.join(source,name),"rb").read()
-            storage.WriteAll("/roms/ti99_4a/" + name,data,Progress(name,len(data)))
-            print("/roms/ti99_4a/{0} : {1} bytes".format(name,len(data)))
+        for folder,_,files in sorted(os.walk(source)):                              # The V2.2 console's is in a directory of its own
+            inside = os.path.relpath(folder,source)
+            target = "/roms/ti99_4a" + ("" if inside == "." else "/" + inside.replace(os.sep,"/"))
+            for name in ("/roms","/roms/ti99_4a",target):
+                if (name.split("/")[-1],True) not in [ (n,d) for n,d,_ in storage.List(name.rsplit("/",1)[0] or "/") ]: storage.MakeDirectory(name)
+            for name in sorted(files):
+                data = open(os.path.join(folder,name),"rb").read()
+                storage.WriteAll(target + "/" + name,data,Progress(name,len(data)))
+                print("{0}/{1} : {2} bytes".format(target,name,len(data)))
     elif command == "mkdir":
         Need(words,1,1,"mkdir <dir>")
         storage.MakeDirectory(words[0])

@@ -1,0 +1,5 @@
+# Changes
+
+## Not released yet
+
+- **The first version.** A TI-99/4A with 32K of expansion, the speech synthesizer, cartridges, three disk drives with TI's controller or the emulator's own, a cassette recorder, joysticks, a menu and a debugger.

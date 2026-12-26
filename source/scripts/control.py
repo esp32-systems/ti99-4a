@@ -455,7 +455,7 @@ def Main():
   cartridge, disk1, disk2, disk3, tape [name | -]
                                 what is in, or change it (- takes it out)
   set <what> [n]                a setting, or change it : model 32k speech 50hz controller fastdisk
-                                fasttape arrows alpha. controller is 0 TI's, 1 its own, 2 none
+                                fasttape arrows alpha. controller is 0 none, 1 TI's, 2 its own
   text                          what is written on the screen
   sound                         what was played in the last 10ms
   joy <0 | 1> <moves> ...       move a joystick : up down left right fire fire2, one after another. Those

@@ -259,7 +259,7 @@ static void _Sprites(int line,uint8_t *p) {
         shown[count++] = i;
     }
     if ((status & 0x40) == 0) status = (status & 0xE0) | ((i > 31) ? 31 : i);       // (With no fifth, the last looked at)
-    static uint8_t used[256];                                                       // Has a sprite's pixel.
+    static uint8_t used[256];                                                       // 1 : has a sprite's pixel. 2 : is coloured
     if (count == 0) return;
     memset(used,0,sizeof(used));
     for (int n = 0;n < count;n++) {                                                 // First (0) is on top.
@@ -273,9 +273,9 @@ static void _Sprites(int line,uint8_t *p) {
         if (size == 16) bits |= pattern[16];                                        // (The right half, 16 bytes on.)
         for (int i = 0;i < size * mag;i++,x++) {
             if ((bits & (0x8000 >> (i / mag))) == 0 || x < 0 || x > 255) continue;
-            if (used[x]) { status |= 0x20;continue; }                               // Coincidence : under the other.
-            used[x] = 1;
-            if (colour != 0) p[x] = colour;
+            if (used[x] != 0) status |= 0x20;                                       // Coincidence
+            used[x] |= 1;
+            if (colour != 0 && (used[x] & 2) == 0) { p[x] = colour;used[x] |= 2; }  // Others show through a transparent one.
         }
     }
 }

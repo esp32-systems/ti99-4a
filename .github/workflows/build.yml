@@ -56,18 +56,18 @@ jobs:
           cmake -S SDL3-$SDL_VERSION -B sdl -DCMAKE_BUILD_TYPE=Release -DSDL_TESTS=OFF -DCMAKE_INSTALL_PREFIX="$HOME/sdl" -DCMAKE_INSTALL_LIBDIR=lib
           cmake --build sdl -j4 && cmake --install sdl
       - name: Build
-        run: CMAKE_PREFIX_PATH="$HOME/sdl" make -C source/ace emulator
+        run: CMAKE_PREFIX_PATH="$HOME/sdl" make -C source/ti99_4a emulator
       - name: Test it
-        run: python3 source/tests/ace/run.py
+        run: python3 source/tests/ti99_4a/run.py
       - name: Put it together
         run: |
-          mkdir -p out && cp build/ace LICENSE NOTICE documents/*.md out/ && cp -r software out/
+          mkdir -p out && cp build/ti99_4a LICENSE NOTICE documents/*.md out/
           cp -L ~/sdl/lib/libSDL3.so.0 out/
-          patchelf --set-rpath '$ORIGIN' out/ace
-          out/ace --help
-          tar czf ace-linux.tar.gz --transform 's,^out,ace,' out
+          patchelf --set-rpath '$ORIGIN' out/ti99_4a
+          out/ti99_4a --help
+          tar czf ti99_4a-linux.tar.gz --transform 's,^out,ti99_4a,' out
       - uses: actions/upload-artifact@v7
-        with: { name: ace-linux, path: ace-linux.tar.gz, if-no-files-found: error }
+        with: { name: ti99_4a-linux, path: ti99_4a-linux.tar.gz, if-no-files-found: error }
 
   windows:
     runs-on: ubuntu-24.04
@@ -78,10 +78,10 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -qy gcc-mingw-w64-x86-64
       - name: Build
         run: |
-          make -C source/ace windows
-          cp LICENSE NOTICE documents/*.md build/windows/ && cp -r software build/windows/
+          make -C source/ti99_4a windows
+          cp LICENSE NOTICE documents/*.md build/windows/
       - uses: actions/upload-artifact@v7
-        with: { name: ace-windows, path: build/windows, if-no-files-found: error }
+        with: { name: ti99_4a-windows, path: build/windows, if-no-files-found: error }
 
   windows-test:
     needs: windows
@@ -89,12 +89,13 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/download-artifact@v8
-        with: { name: ace-windows, path: ace }
-      - name: It runs
+        with: { name: ti99_4a-windows, path: ti99_4a }
+      - name: It runs, and asks for its ROMs
         shell: bash
         run: |
-          cd ace && ./ace.exe --help
-          mkdir card && ./ace.exe -storage card -headless -speed 0 -frames 100 -dump dump.bin && test "$(wc -c <dump.bin)" = 65536
+          cd ti99_4a && ./ti99_4a.exe --help
+          mkdir card && ./ti99_4a.exe -storage card -headless -frames 5 >log.txt 2>&1 && exit 1
+          cat log.txt && grep "ROMs are needed" log.txt
 
   board:
     runs-on: ubuntu-24.04
@@ -110,11 +111,11 @@ jobs:
       - name: Build
         run: |
           pip install -q platformio==6.2.0
-          make -C source/ace compile
-          mkdir -p out && cp LICENSE NOTICE documents/*.md out/ && cp -r software out/
-          cp source/ace/build/board/p4/firmware.factory.bin out/ace-board.bin
+          make -C source/ti99_4a compile
+          mkdir -p out && cp LICENSE NOTICE documents/*.md out/
+          cp source/ti99_4a/build/board/p4/firmware.factory.bin out/ti99_4a-board.bin
       - uses: actions/upload-artifact@v7
-        with: { name: ace-board, path: out, if-no-files-found: error }
+        with: { name: ti99_4a-board, path: out, if-no-files-found: error }
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -128,8 +129,8 @@ jobs:
       - name: Release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          mv ace-windows ace && zip -qr ace-windows.zip ace
-          (cd ace-board && zip -qr ../ace-board.zip *)
+          mv ti99_4a-windows ti99_4a && zip -qr ti99_4a-windows.zip ti99_4a
+          (cd ti99_4a-board && zip -qr ../ti99_4a-board.zip *)
           gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
-            --notes "Nothing else is needed. The board : esptool write-flash 0 ace-board.bin, as install.md says" \
-            ace-linux/ace-linux.tar.gz ace-windows.zip ace-board.zip ace-board/ace-board.bin
+            --notes "The ROMs aren't included : see roms.md. The board : esptool write-flash 0 ti99_4a-board.bin, as install.md says" \
+            ti99_4a-linux/ti99_4a-linux.tar.gz ti99_4a-windows.zip ti99_4a-board.zip ti99_4a-board/ti99_4a-board.bin

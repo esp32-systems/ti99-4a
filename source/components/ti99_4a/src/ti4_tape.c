@@ -12,8 +12,9 @@
 //      A tape is a recording, a .wav, and is played and recorded a change at a time, as the console's ROM makes and hears them. It is kept
 //      as how long there is between one change and the next, in 8 clocks.
 //
-//      The program turns its motor on and off. While it turns it is played, until the program begins to record. At its end it waits a
-//      second, and then begins again, so what has just been saved can be checked, or loaded, without anybody rewinding it.
+//      The program turns its motor on and off, and the console leaves it on. So it turns while that is on, and the program is listening to
+//      it, or recording, and stops a quarter of a second after. At its end it waits a second, and then begins again, so what has just been
+//      saved can be checked, or loaded, without anybody rewinding it.
 //
 
 #include <stdlib.h>
@@ -31,6 +32,7 @@
 #define RECORDING       (64)                                                        // This many changes are more than an accident
 #define CHUNK           (8192)
 #define SAVE_RATE       (44100)
+#define STOP_AFTER      (MCH_CLOCK / 4)                                             // It isn't being used
 
 static uint16_t *lengths = NULL;                                                    // What is on it
 static int count = 0,room = 0;
@@ -43,6 +45,8 @@ static bool level = false;                                                      
 static int recorded = 0;                                                            // Changes since it was turned on
 static int recordFrom = 0;
 static int64_t wroteAt = 0;
+static bool motor = false;
+static int64_t usedAt = 0;
 static bool wrote = false;
 
 static bool _Add(uint32_t clocks) {
@@ -87,8 +91,6 @@ static void KEEPINRAM(_Advance)(int64_t now) {
     }
 }
 
-bool KEEPINRAM(TAPRead)(int64_t now) { _Advance(now);return level; }
-
 /**
  * @brief      What was recorded goes where the tape was, and what is after it is gone.
  */
@@ -97,26 +99,44 @@ static void _EndRecording(int64_t now) {
     recorded = 0;
 }
 
-void TAPMotor(bool on,int64_t now) {
-    if (on == turning) return;
-    if (on) { turning = true;until = now;recorded = 0;return; }
+/**
+ * @brief      It turns when it is looked at or written to, until it hasn't been for a while.
+ */
+static inline void _Use(int64_t now) {
+    if (!turning) { turning = true;until = now;recorded = 0; }
+    usedAt = now;
+}
+
+static void _Stop(int64_t now) {
     _Advance(now);
     turning = false;
     _EndRecording(now);
     AUDWrite(SOUND_AUDIO,0,now);
 }
 
+void TAPMotor(bool on,int64_t now) {
+    motor = on;
+    if (!on && turning) _Stop(now);
+}
+
+bool KEEPINRAM(TAPRead)(int64_t now) {
+    if (!motor || where[0] == '\0') return level;
+    _Use(now);_Advance(now);
+    return level;
+}
+
 void KEEPINRAM(TAPWrite)(bool bit,int64_t now) {
     if (bit == wrote) return;
     wrote = bit;
-    if (!turning || where[0] == '\0') return;
+    if (!motor || where[0] == '\0') return;
+    _Use(now);
     if (recorded == 0) recordFrom = at;                                             // (It isn't written over until it is sure.)
     if (++recorded == RECORDING) { count = recordFrom;_Add(MCH_CLOCK / 8); }        // Its first changes are only the leader's.
     if (recorded > RECORDING) _Add(now - wroteAt);
     wroteAt = now;
 }
 
-void TAPReset(void) { turning = false;recorded = 0;wrote = false; }
+void TAPReset(void) { turning = motor = false;recorded = 0;wrote = false; }
 void TAPSetFast(int on) { isFast = on; }
 int TAPGetFast(void) { return isFast; }
 
@@ -124,8 +144,7 @@ int TAPGetFast(void) { return isFast; }
  * @brief      Each frame.
  */
 void TAPUpdate(void) {
-    if (turning && recorded > 0 && recorded < RECORDING && MCHClock() - wroteAt > MCH_CLOCK / 2) recorded = 0; // It wasn't recording.
-    if (turning) _Advance(MCHClock());
+    if (turning && MCHClock() - usedAt > STOP_AFTER) _Stop(usedAt);
     if (isChanged && !turning) TAPSave();
 }
 

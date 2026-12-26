@@ -518,7 +518,7 @@ static void _Routine(int which) {
         case 0x14: e = _Direct(drive,false);break;
         case 0x15: e = _Direct(drive,true);break;
     }
-    MCHPoke(FAC + 4,e << 5);
+    if (e == E_NONE) _SetWord(FAC + 4,0); else MCHPoke(FAC + 4,e << 5);             // Some look at both bytes.
 }
 
 /**

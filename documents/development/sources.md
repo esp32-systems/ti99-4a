@@ -3,7 +3,7 @@
 | Source | |
 | --- | --- |
 | TI's TMS9900 Data Manual, and its TMS9901, TMS9918A and TMS5220 ones | The chips |
-| TI's Editor/Assembler manual, and what the ROMs do | The memory, the CRU, disks and files |
+| TI's TI-99/4A servicing manual (October 1983, WHTech), and what the ROMs do | The memory, the CRU, disks and files |
 | Western Digital's FD1771 data sheet | The disk chip |
 | MAME, run beside this one | How long the GROMs take, the opcodes' order, and what damaged cartridges do. Facts only : none of its code is used |
 | MAME's `tms5110r.hxx`, BSD 3-Clause | The numbers of the TMS5200's tables, read from a real chip : `NOTICE` |

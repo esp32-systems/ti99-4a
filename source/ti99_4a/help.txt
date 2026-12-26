@@ -1,0 +1,22 @@
+Options :
+  -cartridge <path> a cartridge on the storage : .rpk .zip .ti8 .g .c .bin
+  -load <file>      a cartridge, a disk (.dsk) or a tape (.wav), from the PC
+  -disk1 <path>     a disk (.dsk or .zip) or a directory on the storage ; and -disk2, -disk3
+  -tape <path>      a tape (.wav) on the storage
+  -controller <c>   ti, own or none : the disk controller
+  -boot <n>         go past the title, and choose n from the list : 1 is TI BASIC
+  -model <m>        4a, or qi for the last sort
+  -no32k            without the 32K of memory
+  -nospeech         without the speech synthesizer
+  -50hz             as in Europe
+  -slow             tapes and disks take as long as real ones
+  -turbo            the CPU as fast as it will go
+  -speed <n>        run at n times the speed, 1-16 ; 0 is flat out
+  -frames <n>       run for n frames, then close
+  -screenshot <f>   save the display (a PPM file) when it closes
+  -text             print what is written on the screen when it closes
+  -dump <f>         save the memory, and then the video chip's, when it closes
+  -samples <f>      save the sound : 16 bit samples, two channels, 48000Hz
+  -type <text>      type this once it is ready : \n is ENTER, \p a second's wait
+
+Print Screen is the menu, and Scroll Lock the debugger. Ctrl-Escape restarts it. Ctrl-F12 is turbo.

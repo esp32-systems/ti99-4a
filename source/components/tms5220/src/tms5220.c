@@ -9,10 +9,9 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      Written from TI's TMS 5220 Voice Synthesis Processor Data Manual (1981, WHTech) and
-//      the TMS5220C and TMS6100 manuals ; its coding table (energy, pitch, K1-K10) is the
-//      one used here. The 99/8's chip is a TMS5200 type (the 4A's) : its pitch table is
-//      said to differ a little, which is not known here, so the TMS5220's is used.
+//      Written from TI's TMS 5220 Voice Synthesis Processor Data Manual (1981, WHTech) and the TMS5220C and TMS6100 manuals.
+//      The TI-99/4's chip is the TMS5200 (CD2501E), whose tables differ from the manual's. The numbers are those read
+//      from its ROM by others, as they are in MAME's tms5110r.hxx (BSD 3 clause : NOTICE).
 //
 //      Commands (bits 6-4 of a byte written, when not speaking external) :
 //          $10 Read Byte       the next read gives the byte at the ROM address (its first
@@ -33,12 +32,9 @@
 //      A frame is 25ms, 200 samples : energy (4 bits : 0 silence, 15 stop), repeat (1),
 //      pitch (6 : 0 unvoiced), then unless repeated K1-K4 (5,5,4,4) and, if voiced, K5-K10
 //      (4,4,4,3,3,3). The values move from the last frame's to the new frame's in 8 steps of
-//      25 samples (at once, when speech starts or stops, or changes between voiced and
+//      25 samples, by an eighth three times, a quarter twice, a half twice and then all (at once, when speech starts or stops, or changes between voiced and
 //      unvoiced). Voiced, the source is a chirp repeated each pitch period ; unvoiced, noise.
 //      It is scaled by the energy and goes through a ten stage lattice filter.
-//
-//      The chip's chirp (its excitation pulse) is in its ROM and is not in the manuals : the
-//      one here is made up, a pulse with a little ringing, the same length (41 samples).
 //
 // *******************************************************************************************
 // *******************************************************************************************
@@ -57,66 +53,59 @@
 
 // *******************************************************************************************
 //
-//                              The coding table (the data manual's)
+//                              The chip's tables
 //
 // *******************************************************************************************
 
-static const uint16_t energyTable[16] = {
-    0,52,87,123,174,246,348,491,694,981,1385,1957,2764,3904,5514,7789
+static const uint8_t energyTable[16] = {
+       0,   1,   2,   3,   4,   6,   8,  11,  16,  23,  33,  47,  63,  85, 114,   0
 };
 
 static const uint8_t pitchTable[64] = {
-    0,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,
-    44,46,48,50,52,53,56,58,60,62,65,68,70,72,76,78,80,84,86,91,94,98,101,105,109,114,118,
-    122,127,132,137,142,148,153,159
+       0,  14,  15,  16,  17,  18,  19,  20,  21,  22,  23,  24,  25,  26,  27,  28,
+      29,  30,  31,  32,  34,  36,  38,  40,  41,  43,  45,  48,  49,  51,  54,  55,
+      57,  60,  62,  64,  68,  72,  74,  76,  81,  85,  87,  90,  96,  99, 103, 107,
+     112, 117, 122, 127, 133, 139, 145, 151, 157, 164, 171, 178, 186, 194, 202, 211
 };
 
-static const float k1Table[32] = {
-    -0.97850f,-0.97270f,-0.97070f,-0.96680f,-0.96290f,-0.95900f,-0.95310f,-0.94140f,
-    -0.93360f,-0.92580f,-0.91600f,-0.90620f,-0.89650f,-0.88280f,-0.86910f,-0.85350f,
-    -0.80420f,-0.74058f,-0.66019f,-0.56116f,-0.44296f,-0.30706f,-0.15735f,-0.00005f,
-     0.15725f, 0.30696f, 0.44288f, 0.56109f, 0.66013f, 0.74054f, 0.80416f, 0.85350f
+static const int16_t k1Table[32] = {                            // All these are / 512.
+    -501,-498,-495,-490,-485,-478,-469,-459,-446,-431,-412,-389,-362,-331,-295,-253,
+    -207,-156,-102, -45,  13,  70, 126, 179, 228, 272, 311, 345, 374, 399, 420, 437
 };
 
-static const float k2Table[32] = {
-    -0.64000f,-0.58999f,-0.53500f,-0.47507f,-0.41039f,-0.34129f,-0.26830f,-0.19209f,
-    -0.11350f,-0.03345f, 0.04702f, 0.12690f, 0.20515f, 0.28087f, 0.35325f, 0.42163f,
-     0.48553f, 0.54464f, 0.59878f, 0.64796f, 0.69227f, 0.73190f, 0.76714f, 0.79828f,
-     0.82567f, 0.84965f, 0.87057f, 0.88875f, 0.90451f, 0.91813f, 0.92988f, 0.98830f
+static const int16_t k2Table[32] = {                            // All these are / 512.
+    -376,-357,-335,-312,-286,-258,-227,-195,-161,-124, -87, -49, -10,  29,  68, 106,
+     143, 178, 212, 243, 272, 299, 324, 346, 366, 384, 400, 414, 427, 438, 448, 506
 };
 
-static const float k3to7Table[5][16] = {
-    { -0.86000f,-0.75467f,-0.64933f,-0.54400f,-0.43867f,-0.33333f,-0.22800f,-0.12267f,
-      -0.01733f, 0.08800f, 0.19333f, 0.29867f, 0.40400f, 0.50933f, 0.61467f, 0.72000f },
-    { -0.64000f,-0.53145f,-0.42289f,-0.31434f,-0.20579f,-0.09723f, 0.01132f, 0.11987f,
-       0.22843f, 0.33698f, 0.44553f, 0.55409f, 0.66264f, 0.77119f, 0.87975f, 0.98830f },
-    { -0.64000f,-0.54933f,-0.45867f,-0.36800f,-0.27733f,-0.18667f,-0.09600f,-0.00533f,
-       0.08533f, 0.17600f, 0.26667f, 0.35733f, 0.44800f, 0.53867f, 0.62933f, 0.72000f },
-    { -0.50000f,-0.41333f,-0.32667f,-0.24000f,-0.15333f,-0.06667f, 0.02000f, 0.10667f,
-       0.19333f, 0.28000f, 0.36667f, 0.45333f, 0.54000f, 0.62667f, 0.71333f, 0.80000f },
-    { -0.60000f,-0.50667f,-0.41333f,-0.32000f,-0.22667f,-0.13333f,-0.04000f, 0.05333f,
-       0.14667f, 0.24000f, 0.33333f, 0.42667f, 0.52000f, 0.61333f, 0.70667f, 0.80000f },
+static const int16_t k3to7Table[5][16] = {
+    {-407,-381,-349,-311,-268,-218,-162,-102, -39,  25,  89, 149, 206, 257, 302, 341 },
+    {-290,-252,-209,-163,-114, -62,  -9,  44,  97, 147, 194, 238, 278, 313, 344, 371 },
+    {-318,-283,-245,-202,-156,-107, -56,  -3,  49, 101, 150, 196, 239, 278, 313, 344 },
+    {-193,-152,-109, -65, -20,  26,  71, 115, 158, 198, 235, 270, 301, 330, 355, 377 },
+    {-254,-218,-180,-140, -97, -53,  -8,  36,  81, 124, 165, 204, 240, 274, 304, 332 }
 };
 
-static const float k8to10Table[3][8] = {
-    { -0.50000f,-0.31429f,-0.12857f, 0.05714f, 0.24286f, 0.42857f, 0.61429f, 0.80000f },
-    { -0.50000f,-0.34286f,-0.18571f,-0.02857f, 0.12857f, 0.28571f, 0.44286f, 0.60000f },
-    { -0.40000f,-0.25714f,-0.11429f, 0.02857f, 0.17143f, 0.31429f, 0.45714f, 0.60000f },
+static const int16_t k8to10Table[3][8] = {
+    {-205,-112, -10,  92, 187, 269, 336, 387 },
+    {-249,-183,-110, -32,  48, 126, 198, 261 },
+    {-190,-133, -73, -10,  53, 115, 173, 227 }
 };
 
 //
-//      The chirp : made up (see above), 41 samples, peak 1.
+//      The chirp : what the voice box does, each period of the pitch.
 //
-#define CHIRP_LENGTH    (41)
-static const float chirp[CHIRP_LENGTH] = {
-     0.00f, 0.35f, 0.80f, 1.00f, 0.85f, 0.45f, 0.00f,-0.35f,-0.55f,-0.55f,-0.40f,-0.18f,
-     0.02f, 0.16f, 0.22f, 0.20f, 0.13f, 0.04f,-0.04f,-0.09f,-0.10f,-0.08f,-0.04f, 0.00f,
-     0.03f, 0.05f, 0.05f, 0.04f, 0.02f, 0.00f,-0.01f,-0.02f,-0.02f,-0.02f,-0.01f, 0.00f,
-     0.00f, 0.01f, 0.01f, 0.00f, 0.00f
+#define CHIRP_LENGTH    (21)
+static const uint8_t chirp[CHIRP_LENGTH] = {
+       0,   3,  15,  40,  76, 108, 113,  80,  37,  38,  76,  68,  26,  50,  59,  19,
+      55,  26,  37,  31,  29
 };
 
-#define NOISE_LEVEL     (0.25f)                                                     // Unvoiced source, either sign.
-#define OUTPUT_SCALE    (0.75f)                                                     // Filter output to the samples.
+static const uint8_t steps[8] = { 8,8,8,4,4,2,2,1 };                                // It moves by 1/this of what is left.
+
+#define NOISE_LEVEL     (64.0f)                                                     // Unvoiced source, either sign.
+#define DAC_MOST        (2047.0f)                                                   // More than this is cut off,
+#define OUTPUT_SCALE    (14.0f)                                                 // and this makes it the samples.
 
 // *******************************************************************************************
 //
@@ -147,7 +136,7 @@ static bool readPending;                                                        
 static uint8_t readData;
 static bool underrun;                                                               // The FIFO ran out in a frame.
 
-static PARAMETERS current,start,target;                                             // Now, the frame's start and end.
+static PARAMETERS current,target;                                                   // Now, and at the frame's end.
 static bool jump;                                                                   // No interpolation this frame.
 static int frameSample;                                                             // 0-199 in the frame.
 static int pitchCount;                                                              // Samples into the pitch period.
@@ -225,7 +214,6 @@ static void _Stop(void) {
  * @brief      Read the next frame into target, and set how the values get there.
  */
 static void _NextFrame(void) {
-    start = current;
     if (stopping) { _Stop();return; }                                               // The stop frame is done.
     bool wasSilent = current.energy == 0,wasVoiced = current.pitch != 0;
     underrun = false;
@@ -240,13 +228,13 @@ static void _NextFrame(void) {
         int p = _Bits(6);
         target.energy = energyTable[e];target.pitch = pitchTable[p];
         if (!repeat) {
-            target.k[0] = k1Table[_Bits(5)];
-            target.k[1] = k2Table[_Bits(5)];
-            target.k[2] = k3to7Table[0][_Bits(4)];
-            target.k[3] = k3to7Table[1][_Bits(4)];
+            target.k[0] = k1Table[_Bits(5)] / 512.0f;
+            target.k[1] = k2Table[_Bits(5)] / 512.0f;
+            target.k[2] = k3to7Table[0][_Bits(4)] / 512.0f;
+            target.k[3] = k3to7Table[1][_Bits(4)] / 512.0f;
             if (p != 0) {
-                for (int i = 2;i < 5;i++) target.k[2+i] = k3to7Table[i][_Bits(4)];
-                for (int i = 0;i < 3;i++) target.k[7+i] = k8to10Table[i][_Bits(3)];
+                for (int i = 2;i < 5;i++) target.k[2+i] = k3to7Table[i][_Bits(4)] / 512.0f;
+                for (int i = 0;i < 3;i++) target.k[7+i] = k8to10Table[i][_Bits(3)] / 512.0f;
             } else {
                 for (int i = 4;i < 10;i++) target.k[i] = 0;
             }
@@ -267,11 +255,11 @@ static void _NextFrame(void) {
  * @brief      Move the values a step (0-7) towards the frame's target.
  */
 static void _Interpolate(int step) {
-    float f = (float)(step + 1) / 8.0f;
+    const float f = 1.0f / steps[step];
     if (jump) { current = target;return; }
-    current.energy = start.energy + (target.energy - start.energy) * f;
-    current.pitch = start.pitch + (target.pitch - start.pitch) * f;
-    for (int i = 0;i < 10;i++) current.k[i] = start.k[i] + (target.k[i] - start.k[i]) * f;
+    current.energy += (target.energy - current.energy) * f;
+    current.pitch += (target.pitch - current.pitch) * f;
+    for (int i = 0;i < 10;i++) current.k[i] += (target.k[i] - current.k[i]) * f;
 }
 
 /**
@@ -302,16 +290,14 @@ static int16_t _Sample(void) {
         source = (pitchCount < CHIRP_LENGTH) ? chirp[pitchCount] : 0.0f;
         pitchCount++;
     }
-    float f = source * current.energy;                                              // The lattice filter.
+    float f = source * current.energy / 8;                                             // The lattice filter.
     for (int i = 9;i >= 0;i--) {
         f -= current.k[i] * back[i];
         back[i+1] = back[i] + current.k[i] * f;
     }
     back[0] = f;
-    f *= OUTPUT_SCALE;
-    if (f > 32767.0f) f = 32767.0f;
-    if (f < -32768.0f) f = -32768.0f;
-    return (int16_t)f;
+    f = (f > DAC_MOST) ? DAC_MOST : (f < -DAC_MOST) ? -DAC_MOST : f;
+    return (int16_t)(f * OUTPUT_SCALE);
 }
 
 // *******************************************************************************************

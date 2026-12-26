@@ -19,7 +19,7 @@
 //          6x, 7x  Step out                            F4      Write a track, which formats it
 //          Dx      Stop
 //
-//      A track has a gap, and then for each sector its address (its mark FE, the track, 0, the sector, its size, and a check), a gap, and
+//      A track has a gap, and then for each sector its address (its mark FE, the track, the side, the sector, its size, and a check), a gap, and
 //      its data (a mark FB, 256 bytes and a check). They aren't in order : 0, 7, 5, 3 and so on for 9.
 //
 //      Fast, there are no waits for the disk to come round, or the head to move, and a byte waits to be taken for as long as it needs.
@@ -190,7 +190,7 @@ static void _MakeTrack(void) {
     for (int n = 0;n < count;n++) {
         uint8_t *p = buffer + BEFORE + _Place(n,count) * EACH;
         memset(p - 6,0x00,6);
-        p[0] = 0xFE;p[1] = head;p[2] = 0;p[3] = drive->first(head) + n;p[4] = 1;
+        p[0] = 0xFE;p[1] = head;p[2] = drive->side();p[3] = drive->first(head) + n;p[4] = 1;
         uint16_t crc = _CRC(p,5);
         p[5] = crc >> 8;p[6] = crc;
         p += TO_DATA;
@@ -233,7 +233,7 @@ static void _Address(int64_t now) {
     }
     int n = 0;
     while (_Place(n,count) != place) n++;
-    buffer[0] = 0xFE;buffer[1] = head;buffer[2] = 0;buffer[3] = drive->first(head) + n;buffer[4] = 1;
+    buffer[0] = 0xFE;buffer[1] = head;buffer[2] = drive->side();buffer[3] = drive->first(head) + n;buffer[4] = 1;
     const uint16_t crc = _CRC(buffer,5);
     buffer[5] = crc >> 8;buffer[6] = crc;
     at = 1;size = 7;

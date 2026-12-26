@@ -26,6 +26,7 @@ typedef struct {
     bool (*isProtected)(void);
     int (*sectors)(int track);                                                      // How many the track under its head has, 0 for none
     int (*first)(int track);                                                        // The number of its first
+    int (*side)(void);                                                              // What an address says its side is
     bool (*read)(int track,int sector,uint8_t *data);
     bool (*write)(int track,int sector,const uint8_t *data);
     bool (*format)(int track,int sectors,const uint8_t *numbers,const uint8_t *data); // All of a track

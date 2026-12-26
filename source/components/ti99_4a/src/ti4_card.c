@@ -64,6 +64,7 @@ static int _Sectors(int track) {
 }
 
 static int _First(int track) { return 0; }
+static int _Side(void) { return (bits & 0x80) ? 1 : 0; }                              // TI's ROM checks it
 
 static int _Number(int track,int sector) {
     const DISK *d = DSKGet(_Drive());
@@ -89,7 +90,7 @@ static bool _Format(int track,int sectors,const uint8_t *numbers,const uint8_t *
     return ok;
 }
 
-static FDCDRIVE drives = { _IsReady,_IsProtected,_Sectors,_First,_Read,_Write,_Format,NULL };
+static FDCDRIVE drives = { _IsReady,_IsProtected,_Sectors,_First,_Side,_Read,_Write,_Format,NULL };
 
 // *******************************************************************************************
 //

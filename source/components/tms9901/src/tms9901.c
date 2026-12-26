@@ -90,6 +90,5 @@ bool T9901Read(TMS9901 *t,int bit,int64_t now) {
     }
     T9901Run(t,now);
     if (t->isClockMode) return (bit == 15) ? T9901Wants(t) : (t->seen >> (bit - 1)) & 1;
-    if (bit == 3 && t->timerInterrupt) return false;
     return (t->wanted & (1 << bit)) ? false : t->input(bit);
 }

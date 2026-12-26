@@ -249,7 +249,7 @@ static int _Name(int pab,int *drive,char *file) {
     }
     if (*drive < 0 || *drive >= DSK_DRIVES) return E_DEVICE;
     if (dot == NULL) return E_ATTRIBUTE;
-    if (strlen(dot + 1) > 10) return E_ATTRIBUTE;
+    if (strlen(dot + 1) > 10) return E_FILE;
     strcpy(file,dot + 1);
     return VOLIsVolume(*drive) ? E_NONE : E_DEVICE;
 }
@@ -271,12 +271,12 @@ static int _Open(int pab,int drive,const char *file) {
     } else if (VOLRead(drive,file,&o->f,mode != M_OUTPUT)) {
         const uint8_t is = o->f.flags;
         if ((is & F_PROTECTED) && mode != M_INPUT) e = E_PROTECTED;
-        else if (mode == M_OUTPUT) { if (is & F_PROGRAM) e = E_ATTRIBUTE; else { o->f.flags = sort;o->f.length = length ? length : 80;o->isDirty = true; } }
+        else if (mode == M_OUTPUT) { o->f.flags = sort;o->f.length = length ? length : 80;o->isDirty = true; }
         else if ((is & F_PROGRAM) || (is & (F_VARIABLE | F_INTERNAL)) != sort || (length != 0 && length != o->f.length)) e = E_ATTRIBUTE;
         else if (!_Unpack(o,&o->f)) e = E_DEVICE;
         free(o->f.data);o->f.data = NULL;
     } else {
-        if (mode == M_INPUT) e = E_FILE;
+        if (mode == M_INPUT) e = E_ATTRIBUTE;                                       // (Not E_FILE, in TI's)
         else if (DSKGet(drive)->isProtected) e = E_PROTECTED;
         strcpy(o->f.name,file);
         o->f.flags = sort;o->f.length = length ? length : 80;o->isDirty = true;
@@ -338,6 +338,7 @@ static int _Restore(int pab) {
 
 static int _Load(int pab,int drive,const char *file) {
     DISKFILE f;
+    if (file[0] == '\0') return E_ILLEGAL;
     if (!VOLRead(drive,file,&f,true)) return E_FILE;
     const int size = f.sectors * DSK_SECTOR - ((f.last != 0) ? DSK_SECTOR - f.last : 0),most = _VideoWord(pab + 6);
     int e = E_NONE;
@@ -449,6 +450,7 @@ static int _Format(int drive) {
     memset(blank,0xE5,sizeof(blank));
     for (int s = 0;s < tracks * sides * perTrack;s++) DSKWrite(drive,s,blank);
     _SetWord(FAC - 2,tracks * sides * perTrack);
+    MCHPoke(FAC + 1,perTrack);
     return E_NONE;
 }
 

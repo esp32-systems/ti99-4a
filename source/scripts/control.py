@@ -3,7 +3,7 @@
 # *******************************************************************************************
 #
 #       Name :      control.py
-#       Purpose :   Control the Jupiter Ace emulator (on the board, or the PC) from the PC.
+#       Purpose :   Control the TI-99/4A emulator (on the board, or the PC) from the PC.
 #       Date :      26th December 2026
 #       Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
 #
@@ -100,13 +100,13 @@ class Link:
                     line = self._ReadLine(end - time.time())
                 except ControlError:
                     break
-                if line.startswith("OK ACECONTROL"):
+                if line.startswith("OK TI99CONTROL"):
                     time.sleep(0.05)                                            # Anything after it : discard.
                     self.buffer = b""
                     self._Receive()
                     self.lastReply = time.time()
                     return
-        raise ControlError("The Jupiter Ace does not answer : is the emulator running ?")
+        raise ControlError("The TI-99/4A does not answer : is the emulator running ?")
 
     #
     #       Send a command, return the reply after OK (or raise its error).
@@ -232,10 +232,11 @@ class Storage:
 #
 # *******************************************************************************************
 
-FRAME_RATE = 50                                                                 # Or 60, for typing's time
+FRAME_RATE = 60                                                                 # For typing's time
 
 JOYSTICK = { "left":1,"right":2,"up":4,"down":8,"fire":16,"fire2":32 }
-REGISTERS = [ "AF","BC","DE","HL","IX","IY","SP","PC","AF'","BC'","DE'","HL'","I","R","IM","IFF" ]
+REGISTERS = [ "PC","WP","ST" ] + [ "R{0}".format(n) for n in range(16) ]
+SETTINGS = [ "model","32k","speech","50hz","controller","fastdisk","fasttape","arrows","alpha" ]
 
 #
 #       Keys, by name, as their USB codes. SHIFT, CTRL, ALT and WIN are bits of a byte.
@@ -266,14 +267,14 @@ def PressKeys(link,text,seconds):                                               
     link.Command("KEYS","0")
 
 #
-#       The text on the screen. Attributes, which set colours and so on, are spaces.
+#       \\n is ENTER.
 #
 def TypeText(link,text):
     text = text.replace("\\n","\n")
     for at in range(0,len(text),200):
         part = text[at:at + 200]
         link.Command("TYPE",Hex(part.encode("latin-1")))
-        time.sleep((len(part) * 8 + part.count("\n") * 12) / FRAME_RATE + 0.2)
+        time.sleep((len(part) * 10 + part.count("\n") * 80) / FRAME_RATE + 0.2)
 
 def WaitFrames(link,timeout):                                                   # Until RUN's frames are done
     end = time.time() + timeout
@@ -399,7 +400,7 @@ def Profile(link,core1,lines):
         if not some: break
         where += some
     here = os.path.dirname(os.path.abspath(__file__))
-    elf = os.path.join(here,"..","ace","build","board","p4","firmware.elf")
+    elf = os.path.join(here,"..","ti99_4a","build","board","p4","firmware.elf")
     tool = os.path.expanduser("~/.platformio/packages/toolchain-riscv32-esp/bin/riscv32-esp-elf-addr2line")
     different = sorted(set(where))
     out = subprocess.run([ tool,"-f","-e",elf ] + different,capture_output = True,text = True).stdout.split("\n")
@@ -437,7 +438,7 @@ def ReadNumber(text):
     return int(text,16)
 
 def Main():
-    parser = argparse.ArgumentParser(description = "Control the Jupiter Ace emulator, on the board or on the PC.",
+    parser = argparse.ArgumentParser(description = "Control the TI-99/4A emulator, on the board or on the PC.",
         formatter_class = argparse.RawDescriptionHelpFormatter,
         epilog = """commands:
   ls [dir]                      list the storage (SD card)
@@ -446,30 +447,35 @@ def Main():
   rm <file> ...                 delete files, or empty directories
   mv <old> <new>                rename a file
   mkdir <dir>                   make a directory
-  roms [local dir]              put the ROMs in /roms/ace (from build/roms/ace)
+  roms [local dir]              put the ROMs in /roms/ti99_4a (from build/roms/ti99_4a)
 
-  reset [ram]                   turn it off and on, perhaps with 3, 19, 35 or 51 K
-  start <file>                  reset, and start a tape or a snapshot that is on the storage
-  tape [name | -]               what tape is in, or change it (- takes it out)
+  reset                         turn it off and on
+  boot [key]                    the same, and go past the title and choose this : 1 is TI BASIC
+  start [file]                  put a cartridge that is on the storage in, and start it
+  cartridge, disk1, disk2, disk3, tape [name | -]
+                                what is in, or change it (- takes it out)
+  set <what> [n]                a setting, or change it : model 32k speech 50hz controller fastdisk
+                                fasttape arrows alpha. controller is 0 TI's, 1 its own, 2 none
+  text                          what is written on the screen
   sound                         what was played in the last 10ms
   joy <0 | 1> <moves> ...       move a joystick : up down left right fire fire2, one after another. Those
                                 joined with + go together (left+fire)
   pause / resume                stop and start it
   run <frames>                  run that many frames, then pause
   profile [core] [lines]        where the board's time goes, by function or line, over 2 seconds
-  turbo [n]                     the Z80's (0 or 1)
+  turbo [n]                     the processor's (0 or 1)
   speed [n]                     show or set the speed : 1-16 times, 0 flat out
   status                        paused or not, and the frame count
   network                       its state, and its address
 
-  regs [reg=value ...]          show the Z80's registers, or change them
-  peek <address> [count]        show memory, as the Z80 sees it
+  regs [reg=value ...]          show the processor's registers, or change them
+  peek <address> [count]        show memory, as the processor sees it
   poke <address> <byte> ...     change memory
+  video <address> [count]       show the video chip's memory
   type <text>                   type it ; \\n is ENTER
   key <keys> ...                press keys, one after another. Those joined with + go
                                 together (ctrl+shift+a) ; scroll is the debugger's
-  load <local> [address] [go]   put a program from the PC in memory, where its first two bytes
-                                say (or as it is, at an address), and start it there
+  load <local> <address> [go]   put a file from the PC in memory, and start it there
 
   shot [local]                  save the display, as a PNG file (default shot.png)
   bench [seconds]               run flat out for a time (default 10) : its speed
@@ -528,27 +534,41 @@ def Run(link,words,args):
         storage.Rename(words[0],words[1])
     elif command == "roms":
         Need(words,0,1,"roms [local dir]")
-        source = words[0] if words else os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../build/roms/ace")
+        source = words[0] if words else os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../build/roms/ti99_4a")
         if not os.path.isdir(source) or not os.listdir(source): raise ControlError("There are none in {0} : see documents/roms.md".format(source))
-        for name in ("/roms","/roms/ace"):
+        for name in ("/roms","/roms/ti99_4a"):
             if (name.split("/")[-1],True) not in [ (n,d) for n,d,_ in storage.List(name.rsplit("/",1)[0] or "/") ]: storage.MakeDirectory(name)
         for name in sorted(os.listdir(source)):
             data = open(os.path.join(source,name),"rb").read()
-            storage.WriteAll("/roms/ace/" + name,data,Progress(name,len(data)))
-            print("/roms/ace/{0} : {1} bytes".format(name,len(data)))
+            storage.WriteAll("/roms/ti99_4a/" + name,data,Progress(name,len(data)))
+            print("/roms/ti99_4a/{0} : {1} bytes".format(name,len(data)))
     elif command == "mkdir":
         Need(words,1,1,"mkdir <dir>")
         storage.MakeDirectory(words[0])
     elif command == "reset":
-        if len(words) > 1 or (words and words[0] not in ("3","19","35","51")): raise ControlError("reset [3 | 19 | 35 | 51]")
-        link.Command("RESET",*[ "{0:X}".format(int(w) // 16) for w in words ])
-    elif command == "tape":
-        Need(words,0,1,"tape [name | -]")
-        at,turning,name = (link.Command("TAPE",*[ Name(w) for w in words ],timeout = 60) + " ").split(" ")[:3]
-        print("{0} at {1}%{2}".format(bytes.fromhex(name).decode("utf-8") or "nothing",int(at,16),", turning" if turning == "1" else ""))
+        Need(words,0,0,"reset")
+        link.Command("RESET")
+    elif command == "boot":
+        Need(words,0,1,"boot [key]")
+        link.Command("BOOT",words[0][0] if words else "1")
+    elif command in ("cartridge","disk1","disk2","disk3","tape"):
+        Need(words,0,1,command + " [name | -]")
+        name = link.Command(command.upper(),*[ Name(w) for w in words ],timeout = 60).split(" ")[-1]
+        print(bytes.fromhex(name).decode("utf-8") or "nothing")
+        if command == "tape":
+            at,turning = link.Command("TAPEAT").split()
+            print("at {0}%{1}".format(int(at,16),", turning" if turning == "1" else ""))
+    elif command == "set":
+        Need(words,1,2,"set <what> [n]")
+        if words[0].lower() not in SETTINGS: raise ControlError("set <" + " ".join(SETTINGS) + "> [n]")
+        print(int(link.Command("SET",words[0].upper(),*[ "{0:X}".format(int(w)) for w in words[1:] ]),16))
+    elif command == "text":
+        Need(words,0,0,"text")
+        text = bytes.fromhex(link.Command("TEXT")).decode("latin-1")
+        print("\n".join(line.rstrip() for line in text.split("\n")).rstrip())
     elif command == "start":
-        Need(words,1,1,"start <file>")
-        link.Command("START",Name(words[0]),timeout = 60)
+        Need(words,0,1,"start [file]")
+        link.Command("START",*[ Name(w) for w in words ],timeout = 60)
     elif command == "joy":
         Need(words,2,99,"joy <0 | 1> <moves> ...")
         for move in words[1:]:
@@ -598,11 +618,15 @@ def Run(link,words,args):
             reg,value = setting.split("=",1)
             link.Command("SETREG",reg.upper(),"{0:X}".format(Number(value)))
         values = link.Command("REGS").split()
-        for at in (0,8): print("  ".join("{0}={1}".format(n,v) for n,v in list(zip(REGISTERS,values))[at:at + 8]))
+        for at,to in ((0,3),(3,11),(11,19)): print("  ".join("{0}={1}".format(n,v) for n,v in list(zip(REGISTERS,values))[at:to]))
     elif command == "peek":
         Need(words,1,2,"peek <address> [count]")
         address = Number(words[0])
         Dump(address,ReadMemory(link,address,Number(words[1]) if len(words) > 1 else 0x40))
+    elif command == "video":
+        Need(words,1,2,"video <address> [count]")
+        address = Number(words[0])
+        Dump(address,ReadMemory(link,address,Number(words[1]) if len(words) > 1 else 0x40,"VIDEO"))
     elif command == "poke":
         Need(words,2,999,"poke <address> <byte> ...")
         WriteMemory(link,Number(words[0]),bytes(Number(w) & 0xFF for w in words[1:]))
@@ -618,12 +642,9 @@ def Run(link,words,args):
         go = len(words) > 1 and words[-1] == "go"
         if go:
             words.pop()
-        Need(words,1,2,"load <local> [address] [go]")
+        Need(words,2,2,"load <local> <address> [go]")
         data = open(words[0],"rb").read()
-        if len(words) > 1:
-            address = Number(words[1])
-        else:
-            address,data = data[0] | (data[1] << 8),data[2:]
+        address = Number(words[1])
         WriteMemory(link,address,data)
         if go:
             link.Command("SETREG","PC","{0:X}".format(address))

@@ -78,7 +78,7 @@ static void _Press(char c,int modifier) {
 
 #define DOWN_FRAMES     (5)
 #define KEY_FRAMES      (10)
-#define ENTER_FRAMES    (50)                                                        // BASIC looks at what it has been given
+#define ENTER_FRAMES    (90)                                                        // BASIC looks at what it has been given
 #define FIRST_FRAMES    (150)                                                       // Nothing is typed before then
 #define MENU_FRAMES     (50)                                                        // It is shown a while before it takes keys
 #define START_FRAMES    (120)                                                       // and BASIC a while to start

@@ -262,7 +262,7 @@ static void _Command(uint8_t c,int64_t now) {
     at = 0;size = FDC_TRACK;
     doing = (c < 0xF0) ? DOING_READTRACK : DOING_WRITETRACK;
     if (doing == DOING_READTRACK) _MakeTrack(); else wantsData = true;              // It wants the first at once.
-    next = _When(0,now);
+    next = (isFast && doing == DOING_WRITETRACK) ? now + PATIENCE : _When(0,now);
 }
 
 // *******************************************************************************************

@@ -41,6 +41,7 @@ enum { M_UPDATE,M_OUTPUT,M_INPUT,M_APPEND };
 #define MAX_OPEN        (9)
 #define CATALOGUE       (38)                                                        // A record's length
 #define VIDEO_TOP       (0x3FFF)
+#define LAST_DRIVE      (0x3EEB)                                                    // TI's keeps there which drive it last used
 #define BUFFERS(n)      (518 * (n) + 534)                                           // What TI's keeps for n files, in the video chip's memory
 
 typedef struct {
@@ -58,6 +59,11 @@ static uint8_t _Video(uint16_t a) { return TMSPeekVRAM(a); }
 static int _VideoWord(uint16_t a) { return (_Video(a) << 8) | _Video(a + 1); }
 static void _FromVideo(uint8_t *to,uint16_t a,int size) { while (size-- > 0) *to++ = _Video(a++); }
 static void _ToVideo(uint16_t a,const uint8_t *from,int size) { while (size-- > 0) TMSPokeVRAM(a++,*from++); }
+
+/**
+ * @brief      Programs' loaders look there to find which disk they came from.
+ */
+static void _Used(int drive) { if (MEMReadWord(0x8370) < LAST_DRIVE) TMSPokeVRAM(LAST_DRIVE,drive + 1); }
 
 // *******************************************************************************************
 //
@@ -393,6 +399,7 @@ static void _Device(void) {
     const int pab = (MEMReadWord(0x8356) - MEMReadWord(0x8354) - 10) & 0x3FFF,what = _Video(pab);
     char file[64];
     int drive = 0,e = _Name(pab,&drive,file);
+    if (e == E_NONE) _Used(drive);
     if (e == E_NONE) switch (what) {
         case 0: e = _Open(pab,drive,file);break;
         case 1: e = _Close(pab);break;
@@ -499,6 +506,7 @@ static void _Routine(int which) {
     const int drive = (MCHPeek(FAC) & 15) - 1;
     const uint16_t at = MEMReadWord(FAC + 2);
     int e = E_DEVICE;
+    if (which != 0x16 && drive >= 0 && drive < DSK_DRIVES) _Used(drive);
     if (which == 0x16) e = _Buffers(MCHPeek(FAC));
     else if (drive >= 0 && drive < DSK_DRIVES) switch (which) {
         case 0x10: e = _Sector(drive,at);break;

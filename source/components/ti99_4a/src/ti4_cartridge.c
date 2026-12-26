@@ -57,7 +57,7 @@ static void _Map(void) {
 void KEEPINRAM(CRTWrite)(uint16_t a,uint16_t data) {
     const CARTRIDGE *c = &cartridge;
     if (c->type == CART_MBX && ram != NULL) {
-        if (a >= 0x6F00 && a < 0x6FFE) { ram[a - 0x6C00] = data >> 8;ram[a - 0x6C00 + 1] = data; }
+        if (a >= 0x6F00 && a <= 0x6FFE) { ram[a - 0x6C00] = data >> 8;ram[a - 0x6C00 + 1] = data; }
         if (a == 0x6FFE) { bank = (data >> 8) & 3;_Map(); }
         return;
     }

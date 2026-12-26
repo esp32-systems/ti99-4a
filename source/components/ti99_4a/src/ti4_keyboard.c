@@ -130,9 +130,10 @@ static void _Boot(void) {
         if (typeWait == 0 && boot == BOOT_CHOOSE) { boot = BOOT_NONE;typeWait = START_FRAMES; }
         return;
     }
-    snprintf(line,sizeof(line),"%c FOR",bootChoice);
-    if (boot == BOOT_TITLE && VIDShows("PRESS ANY KEY")) { boot = BOOT_MENU;typeWait = MENU_FRAMES; }
-    else if (boot == BOOT_MENU && VIDShows(line)) { boot = BOOT_CHOOSE;typeWait = MENU_FRAMES; }
+    snprintf(line,sizeof(line),"%c F",bootChoice);                                  // FOR, or in German FUER
+    static const char *titles[] = { "PRESS ANY KEY","DRUECKEN SIE EINE TASTE","TAPER UNE TOUCHE",NULL };
+    for (int i = 0;boot == BOOT_TITLE && titles[i] != NULL;i++) if (VIDShows(titles[i])) { boot = BOOT_MENU;typeWait = MENU_FRAMES; }
+    if (boot == BOOT_MENU && VIDShows(line)) { boot = BOOT_CHOOSE;typeWait = MENU_FRAMES; }
 }
 
 // *******************************************************************************************

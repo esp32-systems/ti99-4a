@@ -99,7 +99,15 @@ static char _Kind(const char *name) {
 }
 
 static bool _Plain(char kind,const uint8_t *data,int size) {
-    if (kind == 'G') return _SetGROM(data,size);
+    if (kind == 'G' && size == BANK && data[0] != 0xAA && grom != NULL) kind = 'C'; // (Some collections have it wrong.)
+    if (kind == 'G') {
+        uint8_t *was = (grom != NULL && gromBytes == BANK && grom[0] != 0xAA) ? grom : NULL; // It came first
+        if (was == NULL) return _SetGROM(data,size);
+        grom = NULL;
+        const bool ok = _SetROM(0,was,BANK) && _SetGROM(data,size);
+        free(was);
+        return ok;
+    }
     if (kind == 'D') return _SetROM(1,data,size);
     if (kind == '9') isReversed = true;
     return _SetROM(0,data,size);
@@ -205,8 +213,11 @@ static bool _ReadLayout(const uint8_t *zip,int size,const uint8_t *layout,int la
 }
 
 /**
- * @brief      Plain files in a ZIP. Without a name to say what they are, a big one is the GROMs, and the others the ROM's banks.
+ * @brief      Plain files in a ZIP. Without a name to say what they are, one that is big, or has a GROM's heading (AA FF), is the GROMs, and the
+ *             others the ROM's banks.
  */
+static bool _IsGROM(const uint8_t *data,int size) { return grom == NULL && (size > BANK || (size > 2 && data[0] == 0xAA && data[1] == 0xFF)); }
+
 static bool _ReadFiles(const uint8_t *zip,int size) {
     ARCENTRY e;
     bool ok = true;
@@ -217,7 +228,7 @@ static bool _ReadFiles(const uint8_t *zip,int size) {
         if (data == NULL) return false;
         const bool isPlain = kind != 0;
         if (isPlain) ok = _Plain(kind,data,e.size);
-        else if (e.size > BANK && grom == NULL) ok = _SetGROM(data,e.size);
+        else if (_IsGROM(data,e.size)) ok = _SetGROM(data,e.size);
         else ok = _SetROM(romBytes / BANK,data,e.size);
         free(data);
     }
@@ -331,7 +342,7 @@ static bool _Finish(const char *name,CARTRIDGE *c) {
     if (romBytes > 0) c->rom = c->data + gromRoom;
     for (int i = 0;i < c->banks;i++) memcpy(c->data + gromRoom + i * BANK,rom + (isReversed ? c->banks - 1 - i : i) * BANK,BANK);
     if (type == CART_PLAIN && _HasText(name,"mini memory")) type = CART_MINI;
-    if (type == CART_PLAIN && _HasText(name,"[mbx]") && c->banks > 1) type = CART_MBX;
+    if (type == CART_PLAIN && _HasText(name,"[mbx]")) type = CART_MBX;
     c->type = type;
     snprintf(c->title,sizeof(c->title),"%s",_Last(name));
     return true;

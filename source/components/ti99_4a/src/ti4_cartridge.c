@@ -95,6 +95,19 @@ void CRTSave(void) {
     FSClose(h);
 }
 
+/**
+ * @brief      Each frame : save the battery's RAM, a second after it last changed.
+ */
+void CRTUpdate(void) {
+    static uint32_t seen = 0;
+    static int frames = 0;
+    if (cartridge.type != CART_MINI || ++frames < 60) return;
+    frames = 0;
+    const uint32_t sum = _Sum();
+    if (sum == seen) CRTSave();
+    seen = sum;
+}
+
 static void _Remove(void) {
     CRTSave();
     free(cartridge.data);

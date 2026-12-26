@@ -147,7 +147,7 @@ void KEEPINRAM(MCHRunFrame)(bool draw) {
     const uint64_t before = tms9900.totalCycles;
     const int lines = is50Hz ? MCH_LINES_50 : MCH_LINES_60,wanted = turbo ? turboRate : 1;
     if (wanted != rate) _SetRate(wanted);
-    KEYUpdate();TAPUpdate();FILUpdate();DSKUpdate();
+    KEYUpdate();TAPUpdate();FILUpdate();DSKUpdate();CRTUpdate();
     for (int line = 0;line < lines;line++) {
         lineNow = line;
         if (line < TMS_DISPLAY_LINES) { if (draw) _Draw(line); else TMSSkipLine(line); }

@@ -158,6 +158,7 @@ void CRTWrite(uint16_t address,uint16_t data);
 void CRTOut(int bit,bool value);                                                    // CRU 0800 on
 bool CRTIn(int bit);
 void CRTSave(void);                                                                 // Mini Memory's, if it has changed
+void CRTUpdate(void);                                                               // Each frame : does that a second after it changes
 bool CRFRead(const char *name,const uint8_t *data,int size,CARTRIDGE *c);           // Any sort of file. NULL to read it
 bool CRFIsCartridge(const char *name);
 //

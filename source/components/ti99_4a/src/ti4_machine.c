@@ -143,6 +143,9 @@ static void KEEPINRAM(_Draw)(int row) {
 }
 
 void KEEPINRAM(MCHRunFrame)(bool draw) {
+    #ifdef CPU_DEBUGGER
+    DBGNewFrame();
+    #endif
     if (!isStarted) return;
     const uint64_t before = tms9900.totalCycles;
     const int lines = is50Hz ? MCH_LINES_50 : MCH_LINES_60,wanted = turbo ? turboRate : 1;

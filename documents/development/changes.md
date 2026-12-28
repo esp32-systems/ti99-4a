@@ -1,6 +1,6 @@
 # Changes
 
-## Not released yet
+## 28th December 2026 : version 1.2
 
 - **On the SD card, everything is in `/ti99-4a`** : the ROMs in `/ti99-4a/system`, which were in `/roms`. It was `/ti99_4a` for the rest. Move yours, or it won't find them.
 - **Writing one of the video chip's registers moves its memory address too**, as the real one has one place for both.

@@ -82,7 +82,7 @@ sudo usermod -aG dialout $USER
 
 ## Installing it on Linux
 
-Unpack the Linux download, put the ROMs in `roms/ti99_4a` inside its folder, and run `./ti99_4a`. It was built on Ubuntu 24.04, so it needs that or something newer.
+Unpack the Linux download, put the ROMs in `roms/ti99-4a` inside its folder, and run `./ti99_4a`. It was built on Ubuntu 24.04, so it needs that or something newer.
 
 ## Installing it on Windows
 

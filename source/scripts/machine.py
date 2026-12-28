@@ -19,7 +19,7 @@ from control import *
 
 NAME = "the TI-99/4A"
 GREETING = "TI99CONTROL"
-ROMS = "ti99_4a"
+ROMS = "ti99-4a"
 HAS = "cart try turbo sound network profile regs load type joy screen"
 FRAME_RATE = 60   # For typing's time
 REGISTERS = [ "PC","WP","ST" ] + [ "R{0}".format(n) for n in range(16) ]
@@ -27,7 +27,7 @@ REGISTER_ROW = [3,8,8]
 FLAGS = ("ST","LAECVPX         ")
 JOYSTICK = { "left":1,"right":2,"up":4,"down":8,"fire":16,"fire2":32 }
 CART_WORD = "CARTRIDGE"
-START_DIRECTORY = "/ti99_4a"
+START_DIRECTORY = "/ti99-4a"
 LOAD_AT = None
 TYPING = (10,80)
 MEMORIES = { "video":("VIDEO",None,"the video chip's") }

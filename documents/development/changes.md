@@ -2,6 +2,7 @@
 
 ## Not released yet
 
+- **Its directories on the SD card have the same name as the project** : `/ti99_4a` is now `/ti99-4a`, and `/roms/ti99_4a` is `/roms/ti99-4a`. Rename yours, or it won't find your files.
 - **Writing one of the video chip's registers moves its memory address too**, as the real one has one place for both.
 - **In the bitmap mode, the video chip's register 3 masks the patterns as well as the colours**, as in the real one.
 

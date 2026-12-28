@@ -28,8 +28,8 @@
 #define DIRECTORY       "/"
 #define FILE_NAME       "/ti99_4a.cfg"
 #else
-#define DIRECTORY       "/ti99_4a"
-#define FILE_NAME       "/ti99_4a/ti99_4a.cfg" // The rest of the card is for other things.
+#define DIRECTORY       "/ti99-4a"
+#define FILE_NAME       "/ti99-4a/ti99_4a.cfg" // The rest of the card is for other things.
 #endif
 #define FILE_SIZE       (2048)                                                      // The most that is read
 #define USUAL_VOLUME    (70)
@@ -78,7 +78,7 @@ static void _File(const char *what,const char *name) {
  * @brief      Read the settings, if there are any. The storage must have been started. Without any, each drive is a directory.
  */
 void SETLoad(void) {
-    static const char *usual[DSK_DRIVES] = { "/ti99_4a/dsk1","/ti99_4a/dsk2","/ti99_4a/dsk3" };
+    static const char *usual[DSK_DRIVES] = { "/ti99-4a/dsk1","/ti99-4a/dsk2","/ti99-4a/dsk3" };
     for (int i = 0;i < DSK_DRIVES;i++) DSKInsert(i,usual[i]);
     char data[FILE_SIZE+1];
     int32_t h = STGIsAvailable() ? FSOpenMode(FILE_NAME,FSMODE_READ) : -1;

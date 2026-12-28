@@ -19,7 +19,7 @@
 #include "tms9900_module.h"
 #include "tms9918_module.h"
 
-#define MCH_NAME        "ti99_4a"                                                   // Its directories on the storage
+#define MCH_NAME        "ti99-4a"                                                   // Its directories on the storage
 #define MCH_MAX_SPEED   (16)
 #define MCH_CLOCK       (3000000)                                                   // The CPU's, and what all times here are in
 #define MCH_LINE_64K    (12522994u)                                                 // A line : 342 of the video chip's 5369318Hz, * 65536

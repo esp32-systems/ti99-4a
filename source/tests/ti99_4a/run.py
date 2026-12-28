@@ -11,7 +11,7 @@
 #
 #       python3 run.py      It needs build/ti99_4a and a C compiler. The first part needs no ROMs : it makes some of its own, which are
 #                           programs that look at the machine. The second part is TI BASIC, and is left out if TI's ROMs aren't in
-#                           build/roms/ti99_4a.
+#                           build/roms/ti99-4a.
 #
 # *******************************************************************************************
 # *******************************************************************************************
@@ -80,7 +80,7 @@ def Assemble(work,code,name = "t",at = "0"):
 
 def Machine(work,code):                                                                     # Our own ROMs, the console's place
     data = Assemble(work,PRELUDE + code + "\nStop    jmp     Stop").ljust(0x2000,b"\0")
-    folder = os.path.join(work,"roms/ti99_4a")
+    folder = os.path.join(work,"roms/ti99-4a")
     os.makedirs(folder,exist_ok = True)
     for name,d in zip(NAMES,(data[::2],data[1::2],GROM0,bytes(0x1800),bytes(0x1800))): open(os.path.join(folder,name),"wb").write(d)
 
@@ -506,7 +506,7 @@ def BASIC(work):
     Check("Typing every character",all(any(l.startswith(".." + s) or l.startswith(s) for l in screen) for s in ("ABCDEFGHIJKLMNOPQRSTUVWXYZ","0123456789!@#$%^&*()+-=:;<>,","[]{}?_~|'")),str(screen))
 
 def BASICDisks(work):
-    has = [ "own" ] + (["ti"] if all(os.path.exists(os.path.join(BUILD,"roms/ti99_4a",n)) for n in ("fdc_dsr.u26","fdc_dsr.u27")) else [])
+    has = [ "own" ] + (["ti"] if all(os.path.exists(os.path.join(BUILD,"roms/ti99-4a",n)) for n in ("fdc_dsr.u26","fdc_dsr.u27")) else [])
     if len(has) == 1: print("TI's disk controller's ROM isn't there : its tests are left out")
     save = '10 OPEN #1:"DSK1.DATA",OUTPUT\\n20 FOR I=1 TO 20\\n30 PRINT #1:"LINE";I\\n40 NEXT I\\n50 CLOSE #1\\n60 PRINT "WRITTEN"\\nSAVE DSK1.PROG\\nRUN\\n\\p\\p\\p'
     load = 'OLD DSK1.PROG\\n\\p\\p\\p\\p10 OPEN #1:"DSK1.DATA"\\n30 INPUT #1:A$\\n60 PRINT A$\\nRUN\\n\\p\\p'
@@ -533,7 +533,7 @@ if __name__ == "__main__":
     os.environ.update(SDL_VIDEODRIVER = "dummy",SDL_AUDIODRIVER = "dummy")
     subprocess.run(["make","-s","-C",os.path.join(SOURCE,"scripts/as9995")],check = True)
     parts = [ CPU,Memory,Times,GROMs,Frames,Picture,Sound,Cartridges,Keyboard,Disk ]
-    if all(os.path.exists(os.path.join(BUILD,"roms/ti99_4a",n)) for n in NAMES): parts += [ BASIC,BASICDisks,BASICTapes ]
+    if all(os.path.exists(os.path.join(BUILD,"roms/ti99-4a",n)) for n in NAMES): parts += [ BASIC,BASICDisks,BASICTapes ]
     else: print("TI's ROMs aren't there : TI BASIC's tests are left out")
     for part in parts:
         if len(sys.argv) > 1 and part.__name__ not in sys.argv[1:]: continue

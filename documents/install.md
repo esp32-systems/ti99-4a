@@ -56,7 +56,7 @@ Espressif, who make the board's processor, have a web page called esptool-js tha
 
 ### Adding the ROMs
 
-Put the board's SD card in your PC. Create a folder on it called `roms`, and inside that a folder called `ti99_4a`. Copy the ROM files into the `ti99_4a` folder, then put the card back in the board and restart it.
+Put the board's SD card in your PC. Create a folder on it called `ti99-4a`, and inside that a folder called `system`. Copy the ROM files into the `system` folder, then put the card back in the board and restart it.
 
 If a ROM is missing, the screen tells you which one.
 
@@ -89,7 +89,7 @@ Unpack the Linux download, put the ROMs in `roms/ti99-4a` inside its folder, and
 There is nothing to install: the emulator runs from its own folder.
 
 1. Unpack the Windows download into a folder, such as `C:\ti99_4a`. Keep `ti99_4a.exe` and `SDL3.dll` together, as the program needs both.
-2. In that folder, create a folder called `roms`, and inside that a folder called `ti99_4a`.
+2. In that folder, create a folder called `roms`, and inside that a folder called `ti99-4a`.
 3. Copy the ROM files into it. You should now have:
 
    ```

@@ -8,7 +8,7 @@ The TI-99/4A needs its own ROM and GROMs, which are five files. They aren't in t
 
 - If any are missing, the display lists them, and it starts by itself when they are all there.
 - Or send them from the PC to a board that is running, even one that is waiting for them : `python3 source/scripts/control.py roms`.
-- **On the PC** the "SD card" is the `-storage` directory, so it is `roms/ti99-4a/` in that. If it isn't there, `build/roms/ti99-4a/`, beside the program, is looked in.
+- **On the PC** the "SD card" is the `-storage` directory, so it is `ti99-4a/system/` in that. If it isn't there, `build/roms/ti99-4a/`, beside the program, is looked in.
 
 ## Which
 

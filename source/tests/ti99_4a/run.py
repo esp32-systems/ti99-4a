@@ -206,7 +206,8 @@ def Expected(v,reg):                                                            
                     c = v[shapes + name * 8 + ((y >> 2) & 7)];bits = 0xF0
                 elif reg[0] & 2:                                                            # Bitmap
                     at = ((y >> 6) * 256 + name) * 8 + (y & 7)
-                    bits,c = v[(shapes & 0x2000) + at],v[(colour & 0x2000) + at]
+                    bits = v[(shapes & 0x2000) + (at & (shapes & 0x1800 | colour & 0x7C0 | 0x3F))]      # Both registers mask the shapes
+                    c = v[(colour & 0x2000) + (at & (colour | 0x3F))]
                 else: bits,c = v[shapes + name * 8 + (y & 7)],v[colour + (name >> 3)]
                 line += [ (c >> 4) if bits & (0x80 >> b) else c & 15 for b in range(8) ]
             line = [ p or border for p in line ]
@@ -244,7 +245,8 @@ def Picture(work):
     folder = os.path.join(work,"c.zip")
     with zipfile.ZipFile(folder,"w") as z: z.writestr("pictC.bin",bytes(video[:0x2000]));z.writestr("pictD.bin",bytes(video[0x2000:]))
     for name,reg in (("Graphics",(0,0xC0,6,0x80,0,0x36,0,0x17)),("Text",(0,0xD0,6,0,1,0x36,0,0xF4)),("Multicolour",(0,0xC8,6,0,1,0x36,0,5)),
-                     ("Bitmap",(2,0xC0,6,0xFF,3,0x36,1,1)),("Large sprites",(0,0xC2,6,0x80,0,0x36,1,0x1C)),("Magnified sprites",(0,0xC3,6,0x80,0,0x36,2,0x1C))):
+                     ("Bitmap",(2,0xC0,6,0xFF,3,0x36,1,1)),("Bitmap, with masks",(2,0xC0,6,0xB5,1,0x36,1,1)),
+                     ("Large sprites",(0,0xC2,6,0x80,0,0x36,1,0x1C)),("Magnified sprites",(0,0xC3,6,0x80,0,0x36,2,0x1C))):
         code = "".join("        li r1,>{0:02x}{1:02x}\n        bl @VReg\n".format(0x80 + n,d) for n,d in enumerate(reg))
         code += """
         li      r1,>4000
@@ -286,6 +288,10 @@ VReg    swpb    r1
                 bad += int.from_bytes(shot[((72 + y * 3) * 1280 + 256 + x * 3) * 3:][:3],"big") != colours[want[y][x]]
         Check("The picture : " + name,bad == 0,"{0} pixels".format(bad))
         Check("and its status",(dump[0x8302] & 0xA0) == (0x80 | status),hex(dump[0x8302]))
+    # $1234 is the address, then R7 = 1 makes it $0701
+    Machine(work,"        li r1,>5234\n        bl @VAddr\n        li r1,Seven\n        bl @VSet\n        li r1,>9900\n        movb r1,@>8c00\n        jmp Stop\nSeven   data >8701")
+    video = Run(work,20,*OPTIONS)[0][0x10000:]
+    Check("Writing a register moves the address too",(video[0x0701],video[0x1234]) == (0x99,0),str((video[0x0701],video[0x1234])))
 
 # *******************************************************************************************
 

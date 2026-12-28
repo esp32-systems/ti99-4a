@@ -3,6 +3,7 @@
 ## 28th December 2026 : version 1.2
 
 - **On the SD card, everything is in `/ti99-4a`** : the ROMs in `/ti99-4a/system`, which were in `/roms`. It was `/ti99_4a` for the rest. Move yours, or it won't find them.
+- **The menu's lists start in `/ti99-4a`**, if it is there and nothing has been chosen yet, and not at the top of the card.
 - **Writing one of the video chip's registers moves its memory address too**, as the real one has one place for both.
 - **In the bitmap mode, the video chip's register 3 masks the patterns as well as the colours**, as in the real one.
 

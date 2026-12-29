@@ -1,16 +1,14 @@
 # Changes
 
-## Since version 1.2
+## 29th December 2026 : version 1.2
 
+- **On the SD card, the ROMs go in `/systems/roms/ti99-4a`**, which were in `/roms`. **Everything else is in `/ti99-4a`**, which was `/ti99_4a`. Move yours, or it won't find them.
 - **`-load` finds the other files of a cartridge that is in several**, beside the one that it is given, as `-cartridge` and the menu do.
 - **A quick tap of Scroll Lock always stops it for the debugger**, and quick taps of the debugger's own keys work too. One that was let go before the debugger looked was missed.
-
-## 28th December 2026 : version 1.2
-
-- **On the SD card, everything is in `/ti99-4a`** : the ROMs in `/ti99-4a/system`, which were in `/roms`. It was `/ti99_4a` for the rest. Move yours, or it won't find them.
 - **The menu's lists start in `/ti99-4a`**, if it is there and nothing has been chosen yet, and not at the top of the card.
 - **Writing one of the video chip's registers moves its memory address too**, as the real one has one place for both.
 - **In the bitmap mode, the video chip's register 3 masks the patterns as well as the colours**, as in the real one.
+- **The lists of files show everything.** What can't be used here is grey, after the rest.
 
 ## 28th December 2026 : version 1.1
 

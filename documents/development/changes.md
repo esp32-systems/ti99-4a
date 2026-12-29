@@ -3,6 +3,7 @@
 ## Since version 1.2
 
 - **`-load` finds the other files of a cartridge that is in several**, beside the one that it is given, as `-cartridge` and the menu do.
+- **A quick tap of Scroll Lock always stops it for the debugger**, and quick taps of the debugger's own keys work too. One that was let go before the debugger looked was missed.
 
 ## 28th December 2026 : version 1.2
 

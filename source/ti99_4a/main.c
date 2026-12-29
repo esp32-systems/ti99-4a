@@ -45,6 +45,9 @@
 #include <string.h>
 #include <strings.h>
 #include <stdlib.h>
+#ifdef RUNTIME
+#include <dirent.h>
+#endif
 
 #define FLAT_OUT_US     (14000)
 #define REPORT_FRAMES   (500)
@@ -88,21 +91,75 @@ static void _Options(void) {
     }
 }
 
+static const char *_LastSlash(const char *name) {
+    const char *slash = strrchr(name,'/');
+    #ifdef _WIN32
+    const char *back = strrchr(name,'\\');
+    if (back != NULL && (slash == NULL || back > slash)) slash = back;
+    #endif
+    return slash;
+}
+
+/**
+ * @return     A file on the PC, to be freed. NULL if it can't be read, or is empty
+ */
+static uint8_t *_ReadFile(const char *name,int *size) {
+    FILE *f = fopen(name,"rb");
+    uint8_t *data = (f == NULL) ? NULL : malloc(MOST_LOADED);
+    *size = (data == NULL) ? 0 : (int)fread(data,1,MOST_LOADED,f);
+    if (f != NULL) fclose(f);
+    if (*size == 0) { free(data);data = NULL; }
+    return data;
+}
+
+#ifdef RUNTIME
+//
+//      The files beside -load's, as a cartridge can be in several
+//
+static DIR *beside = NULL;
+static char besidePath[1024];                                                       // Their directory, with its / : "" is this one
+
+static bool _NextBeside(char *name,int size) {
+    const struct dirent *e = (beside == NULL) ? NULL : readdir(beside);
+    if (e == NULL) return false;
+    snprintf(name,size,"%s",e->d_name);
+    return true;
+}
+static uint8_t *_ReadBeside(const char *name,int *size) {
+    char path[2048];
+    snprintf(path,sizeof(path),"%s%s",besidePath,name);
+    return _ReadFile(path,size);
+}
+static const CRFPLACE besides = { _NextBeside,_ReadBeside };
+
+static bool _InsertCartridge(const char *where,const uint8_t *data,int size) {
+    const char *slash = _LastSlash(loadFile);
+    snprintf(besidePath,sizeof(besidePath),"%.*s",(slash == NULL) ? 0 : (int)(slash + 1 - loadFile),loadFile);
+    beside = opendir((besidePath[0] == '\0') ? "." : besidePath);
+    CRFSetPlace(&besides);
+    const bool ok = CRTInsertData(where,data,size);
+    CRFSetPlace(NULL);
+    if (beside != NULL) closedir(beside);
+    beside = NULL;
+    return ok;
+}
+#else
+static bool _InsertCartridge(const char *where,const uint8_t *data,int size) { return CRTInsertData(where,data,size); }
+#endif
+
 /**
  * @brief      -load : a cartridge, a disk or a tape, from the PC.
  */
 static bool _Load(void) {
-    FILE *f = fopen(loadFile,"rb");
-    uint8_t *data = (f == NULL) ? NULL : malloc(MOST_LOADED);
-    const int size = (data == NULL) ? 0 : (int)fread(data,1,MOST_LOADED,f);
-    if (f != NULL) fclose(f);
-    if (size == 0) { free(data);LOG("%s can't be loaded",loadFile);return false; }
-    const char *name = strrchr(loadFile,'/');
+    int size;
+    uint8_t *data = _ReadFile(loadFile,&size);
+    if (data == NULL) { LOG("%s can't be loaded",loadFile);return false; }
+    const char *name = _LastSlash(loadFile);
     char where[FS_MAXFILENAMESIZE+1];
     snprintf(where,sizeof(where),"/%s",(name == NULL) ? loadFile : name + 1);
     const char *type = strrchr(where,'.');
     const bool ok = (type != NULL && strcasecmp(type,".wav") == 0) ? TAPInsertData(where,data,size) :
-                    (type != NULL && strcasecmp(type,".dsk") == 0) ? DSKInsertData(0,where,data,size) : CRTInsertData(where,data,size);
+                    (type != NULL && strcasecmp(type,".dsk") == 0) ? DSKInsertData(0,where,data,size) : _InsertCartridge(where,data,size);
     free(data);
     if (ok) MCHReset();
     return ok;

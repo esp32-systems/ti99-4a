@@ -161,6 +161,11 @@ void CRTSave(void);                                                             
 void CRTUpdate(void);                                                               // Each frame : does that a second after it changes
 bool CRFRead(const char *name,const uint8_t *data,int size,CARTRIDGE *c);           // Any sort of file. NULL to read it
 bool CRFIsCartridge(const char *name);
+typedef struct {                                                                    // Somewhere other than the storage, for -load
+    bool (*next)(char *name,int size);                                              // The next file's name there, without a directory
+    uint8_t *(*read)(const char *name,int *size);                                   // One of them, to be freed. NULL if it can't be
+} CRFPLACE;
+void CRFSetPlace(const CRFPLACE *p);                                                // Where data given to CRFRead() came from. NULL : only that
 //
 //      ti4_disk.c : what is in the drives
 //

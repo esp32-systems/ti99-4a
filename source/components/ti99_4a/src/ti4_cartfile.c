@@ -276,16 +276,39 @@ static void _Family(const char *name,char *family) {
     if (to[-4] == '.') { if (to[-5] != '8' && to[-5] != '9') to[-5] = '?'; } else to[-1] = '?'; // Its letter
 }
 
+static const CRFPLACE *place = NULL;
+void CRFSetPlace(const CRFPLACE *p) { place = p; }
+
+/**
+ * @brief      The others of its files, where it came from if that isn't the storage.
+ */
+static bool _ReadFromPlace(const char *name,const char *family) {
+    char file[MCH_NAME_SIZE],other[MCH_NAME_SIZE];
+    bool ok = true;
+    while (ok && place->next(file,sizeof(file))) {
+        if (strcmp(file,_Last(name)) == 0) continue;
+        _Family(file,other);
+        if (strcmp(other,family) != 0) continue;
+        int size;
+        uint8_t *data = place->read(file,&size);
+        ok = data != NULL && _ReadOne(file,data,size);
+        free(data);
+    }
+    return ok;
+}
+
 /**
  * @brief      The others of its files, in the same directory.
  */
-static bool _ReadOthers(const char *name) {
+static bool _ReadOthers(const char *name,bool isStorage) {
     char family[MCH_NAME_SIZE],other[MCH_NAME_SIZE],path[2 * MCH_NAME_SIZE],directory[MCH_NAME_SIZE];
+    if (!isStorage && place == NULL) return true;
     _Family(_Last(name),family);
     char same[MCH_NAME_SIZE];
     snprintf(same,sizeof(same),"%s",_Last(name));
     for (char *p = same;*p != '\0';p++) *p = tolower((uint8_t)*p);
     if (strcmp(same,family) == 0) return true;                                      // It is only one.
+    if (!isStorage) return _ReadFromPlace(name,family);
     snprintf(directory,sizeof(directory),"%s",name);
     char *slash = strrchr(directory,'/');
     if (slash == NULL) return true;
@@ -357,7 +380,7 @@ bool CRFRead(const char *name,const uint8_t *data,int size,CARTRIDGE *c) {
     uint8_t *own = NULL;
     grom = rom = NULL;gromBytes = romBytes = 0;isReversed = false;type = CART_PLAIN;
     if (data == NULL) data = own = _ReadAll(name,&size);
-    const bool ok = data != NULL && _ReadOne(name,data,size) && (own == NULL || _ReadOthers(name)) && _Finish(name,c);
+    const bool ok = data != NULL && _ReadOne(name,data,size) && _ReadOthers(name,own != NULL) && _Finish(name,c);
     free(own);free(grom);free(rom);
     grom = rom = NULL;
     return ok;

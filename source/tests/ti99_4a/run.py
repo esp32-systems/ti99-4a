@@ -183,7 +183,7 @@ VOn     data    >81e0"""
 # *******************************************************************************************
 
 def Colours():
-    text = open(os.path.join(SOURCE,"components/tms9918/src/tms9918.c")).read()
+    text = open(os.path.join(SOURCE,"shared/parts/tms9918/src/tms9918.c")).read()
     found = re.search(r"colours\[16\] = \{(.*?)\}",text,re.S).group(1)
     return [ int(n,16) for n in re.findall(r"0x([0-9A-Fa-f]{6})",found) ]
 

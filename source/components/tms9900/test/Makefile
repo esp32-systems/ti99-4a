@@ -15,7 +15,7 @@ all: $(BUILD)/harness
 
 $(BUILD)/harness: harness.c ../src/tms9900.c ../include/cpu_execute.h ../include/tms9900_module.h
 	mkdir -p $(BUILD)
-	cc -O2 -Wall -Werror -DRUNTIME -I$(LIB)/common/include -I../include harness.c ../src/tms9900.c -o $@
+	cc -O2 -Wall -Werror -DRUNTIME -I$(LIB)/../shared/systems/common/include -I$(LIB)/../shared/systems/display/include -I../include harness.c ../src/tms9900.c -o $@
 
 clean:
 	rm -rf $(BUILD)

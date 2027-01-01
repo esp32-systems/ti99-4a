@@ -35,13 +35,13 @@ It needs a C compiler, CMake and SDL3. `build/ti99_4a --help` lists the options.
 
 Any key at the title gives the list : TI BASIC, and what the cartridge has. Choose one by its number.
 
-Print Screen opens the menu. "Cartridge" puts one in, and restarts the machine. A `.rpk`, a `.zip`, a `.ti8` or plain files will do (`components/cartridge.md`). Many disks need Extended BASIC in, and start by themselves if there is a program called `LOAD` on the disk in drive 1.
+Ctrl-F11 opens the menu. "Cartridge" puts one in, and restarts the machine. A `.rpk`, a `.zip`, a `.ti8` or plain files will do (`components/cartridge.md`). Many disks need Extended BASIC in, and start by themselves if there is a program called `LOAD` on the disk in drive 1.
 
 ## The emulator's own keys
 
 | | |
 | --- | --- |
-| Print Screen | The menu |
+| Ctrl-F11 | The menu |
 | Scroll Lock | The debugger |
 | Ctrl-F12 | Turbo |
 | Ctrl-Escape | Restart, as if it was turned off and on |
@@ -89,7 +89,7 @@ Arrow keys move and change, and RETURN chooses. What you choose is kept in `ti99
 
 ## Controlling it from the PC
 
-`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. It copies files, starts programs, presses keys, takes pictures, reads and changes memory, and measures the speed. [control.md](control.md) has all its commands, as `-h` does.
+`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. In the Windows and Linux downloads it is beside the emulator, as `control.py`, and needs Python 3. It copies files, starts programs, presses keys, takes pictures, reads and changes memory, and measures the speed. [control.md](control.md) has all its commands, as `-h` does.
 
 ```
 control.py shot   save the display, as shot.png

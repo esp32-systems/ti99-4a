@@ -25,7 +25,7 @@
 
 #define BANK            (0x2000)
 #define RAM_SIZE        (4 * BANK)
-#define RAM_FILE        "/" MCH_NAME "/minimem.ram"
+#define RAM_FILE        "/software/" MCH_NAME "/minimem.ram"
 #define MINI_SIZE       (0x1000)
 
 static CARTRIDGE cartridge;
@@ -88,7 +88,7 @@ static uint32_t _Sum(void) {
  */
 void CRTSave(void) {
     if (cartridge.type != CART_MINI || ram == NULL || _Sum() == kept || !STGIsAvailable()) return;
-    FSCreateDirectory("/" MCH_NAME);
+    FSCreateDirectory("/software");FSCreateDirectory("/software/" MCH_NAME);
     const int32_t h = FSOpenMode(RAM_FILE,FSMODE_WRITE | FSMODE_CREATE);
     if (h < 0) return;
     if (FSWrite(h,ram,MINI_SIZE) == MINI_SIZE) kept = _Sum();

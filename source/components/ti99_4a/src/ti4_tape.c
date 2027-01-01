@@ -295,10 +295,10 @@ bool TAPInsert(const char *name) {
 
 bool TAPNew(char *name,int size) {
     for (int n = 1;n < 1000;n++) {
-        snprintf(name,size,"/" MCH_NAME "/tape%d.wav",n);
+        snprintf(name,size,"/software/" MCH_NAME "/tape%d.wav",n);
         int32_t h = FSOpenMode(name,FSMODE_READ);
         if (h >= 0) { FSClose(h);continue; }
-        FSCreateDirectory("/" MCH_NAME);
+        FSCreateDirectory("/software");FSCreateDirectory("/software/" MCH_NAME);
         _Empty();
         h = FSOpenMode(name,FSMODE_WRITE | FSMODE_CREATE);
         if (h < 0) return false;

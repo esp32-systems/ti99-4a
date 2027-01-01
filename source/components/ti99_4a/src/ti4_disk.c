@@ -263,7 +263,7 @@ static void _SaveDirectory(int drive) {
     char path[2 * MCH_NAME_SIZE];
     DISKFILE f;
     if (!VOLIsVolume(drive)) { LOG("%s isn't a disk any more, so isn't saved",d->name);return; }
-    FSCreateDirectory("/" MCH_NAME);
+    FSCreateDirectory("/software");FSCreateDirectory("/software/" MCH_NAME);
     FSCreateDirectory((char *)d->name);
     KNOWN *k = known[drive];
     if (k == NULL) k = known[drive] = calloc(VOL_FILES,sizeof(KNOWN));
@@ -362,14 +362,14 @@ void DSKReload(void) {
 bool DSKNew(int drive,char *name,int size) {
     for (int n = 1;n < 1000;n++) {
         FSOBJECTINFO info;
-        snprintf(name,size,"/" MCH_NAME "/disk%d.dsk",n);
+        snprintf(name,size,"/software/" MCH_NAME "/disk%d.dsk",n);
         if (FSStatus(name,&info) >= 0) continue;
         uint8_t *data = calloc(720,DSK_SECTOR);
         if (data == NULL) return false;
         char volume[16];
         snprintf(volume,sizeof(volume),"DISK%d",n);
         VOLMake(data,volume,720,9,40,2);
-        FSCreateDirectory("/" MCH_NAME);
+        FSCreateDirectory("/software");FSCreateDirectory("/software/" MCH_NAME);
         const bool ok = _WriteFile(name,data,720 * DSK_SECTOR);
         free(data);
         return ok && DSKInsert(drive,name);

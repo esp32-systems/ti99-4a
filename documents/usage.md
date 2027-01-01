@@ -76,7 +76,7 @@ F4 is CLEAR, which stops a BASIC program. F6 is PROCEED, F7 is AID and F8 is RED
 
 ## The menu
 
-Arrow keys move and change, and RETURN chooses. What you choose is kept in `ti99_4a.cfg`, which is in `/ti99-4a` on the board. In a list, a letter goes to the next name that starts with it.
+Arrow keys move and change, and RETURN chooses. What you choose is kept in `ti99_4a.cfg`, which is in `/software/ti99-4a` on the board. In a list, a letter goes to the next name that starts with it.
 
 - **Drive 1** to **3**, **New disk** and **Tape** : `files.md`.
 - **Disk controller**, **Console** and **32K of memory** need a restart.

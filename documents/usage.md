@@ -13,6 +13,8 @@ It needs a C compiler, CMake and SDL3. `build/ti99_4a --help` lists the options.
 
 | | |
 | --- | --- |
+| `<file>` | Start this file, from anywhere on the PC. It can be before or after the options |
+| `-start <file>` | Start one that is on the storage |
 | `-load <file>` | A cartridge, a disk or a tape, from anywhere on the PC |
 | `-cartridge <path>` | A cartridge on the storage |
 | `-disk1 <path>` `-disk2` `-disk3` | A disk, or a directory, on the storage |
